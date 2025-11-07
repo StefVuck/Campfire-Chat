@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug WebSocket Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        #messages { border: 1px solid #ccc; height: 400px; overflow-y: scroll; padding: 10px; margin: 10px 0; background: #f9f9f9; }
+        input, button { padding: 10px; margin: 5px; }
+        .message { margin: 5px 0; padding: 5px; background: white; border-radius: 3px; }
+        .error { color: red; }
+        .success { color: green; }
+        .info { color: blue; }
+    </style>
+</head>
+<body>
+    <h1>🏕️ Campfire WebSocket Debug Test</h1>
+    <div id="messages"></div>
+    <input type="text" id="messageInput" placeholder="Type a message..." />
+    <button id="sendButton">Send Message</button>
+    <button id="pingButton">Ping</button>
+    <button id="connectButton">Connect</button>
+    <button id="joinButton">Join Room</button>
+    
+    <script>
+        const messages = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const pingButton = document.getElementById('pingButton');
+        const connectButton = document.getElementById('connectButton');
+        const joinButton = document.getElementById('joinButton');
+
+        let ws = null;
+        let isConnected = false;
+        let hasJoined = false;
+
+        function addMessage(text, type = 'info') {
+            const messageEl = document.createElement('div');
+            messageEl.className = `message ${type}`;
+            messageEl.textContent = `${new Date().toLocaleTimeString()}: ${text}`;
+            messages.appendChild(messageEl);
+            messages.scrollTop = messages.scrollHeight;
+            console.log(text);
+        }
+
+        function connect() {
+            if (ws) {
+                ws.close();
+            }
+            
+            addMessage("🔄 Connecting to WebSocket...", 'info');
+            ws = new WebSocket('ws://localhost:4000/socket/websocket');
+            
+            ws.onopen = function() {
+                addMessage("✅ WebSocket connected!", 'success');
+                isConnected = true;
+                connectButton.textContent = 'Disconnect';
+            };
+            
+            ws.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                addMessage(`📨 Received: ${JSON.stringify(data)}`, 'info');
+                
+                if (data.event === 'new_message') {
+                    addMessage(`💬 Message: ${data.payload.body}`, 'success');
+                }
+            };
+            
+            ws.onclose = function() {
+                addMessage("❌ WebSocket disconnected", 'error');
+                isConnected = false;
+                hasJoined = false;
+                connectButton.textContent = 'Connect';
+            };
+            
+            ws.onerror = function(error) {
+                addMessage(`❌ WebSocket error: ${error}`, 'error');
+            };
+        }
+
+        function joinRoom() {
+            if (!isConnected) {
+                addMessage("❌ Not connected to WebSocket", 'error');
+                return;
+            }
+            
+            const joinMsg = {
+                topic: "room:lobby",
+                event: "phx_join",
+                payload: {},
+                ref: "1"
+            };
+            
+            addMessage(`🚪 Joining room: ${JSON.stringify(joinMsg)}`, 'info');
+            ws.send(JSON.stringify(joinMsg));
+            hasJoined = true;
+            joinButton.textContent = 'Leave Room';
+        }
+
+        function sendMessage() {
+            if (!isConnected || !hasJoined) {
+                addMessage("❌ Not connected or not joined room", 'error');
+                return;
+            }
+            
+            const message = messageInput.value.trim();
+            if (!message) return;
+            
+            const msgData = {
+                topic: "room:lobby",
+                event: "new_message",
+                payload: { body: message },
+                ref: Date.now().toString()
+            };
+            
+            addMessage(`📤 Sending: ${JSON.stringify(msgData)}`, 'info');
+            ws.send(JSON.stringify(msgData));
+            messageInput.value = '';
+        }
+
+        function sendPing() {
+            if (!isConnected || !hasJoined) {
+                addMessage("❌ Not connected or not joined room", 'error');
+                return;
+            }
+            
+            const pingData = {
+                topic: "room:lobby",
+                event: "ping",
+                payload: { body: "ping" },
+                ref: Date.now().toString()
+            };
+            
+            addMessage(`🏓 Sending ping: ${JSON.stringify(pingData)}`, 'info');
+            ws.send(JSON.stringify(pingData));
+        }
+
+        // Event listeners
+        connectButton.addEventListener('click', () => {
+            if (isConnected) {
+                ws.close();
+            } else {
+                connect();
+            }
+        });
+
+        joinButton.addEventListener('click', joinRoom);
+        sendButton.addEventListener('click', sendMessage);
+        pingButton.addEventListener('click', sendPing);
+
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Auto-connect on page load
+        addMessage('🏕️ Debug test page loaded', 'info');
+        connect();
+    </script>
+</body>
+</html>

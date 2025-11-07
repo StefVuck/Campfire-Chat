@@ -1,0 +1,326 @@
+---
+export const prerender = false;
+import ChatLayout from '../../layouts/ChatLayout.astro';
+---
+
+<script src="../../scripts/auth.js"></script>
+
+<ChatLayout title="🏕️ Campfire - Join Server">
+  <div class="invite-container">
+    <div class="invite-card">
+      <div class="invite-header">
+        <div class="invite-icon">🏕️</div>
+        <h1>Join Server</h1>
+      </div>
+      <div class="invite-content">
+        <div id="invite-info" class="invite-info">
+          <div class="loading">Loading invite...</div>
+        </div>
+        <div class="invite-actions">
+          <button id="join-btn" class="btn btn-primary" style="display: none;">Join Server</button>
+          <button id="login-btn" class="btn btn-secondary" style="display: none;">Login to Join</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</ChatLayout>
+
+<script>
+  class InviteHandler {
+    constructor() {
+      this.authService = new AuthService();
+      this.inviteCode = this.getInviteCode();
+      this.invite = null;
+      this.init();
+    }
+
+    getInviteCode() {
+      const pathParts = window.location.pathname.split('/');
+      return pathParts[pathParts.length - 1];
+    }
+
+    async init() {
+      try {
+        // Load invite info
+        await this.loadInviteInfo();
+        
+        // Check if user is logged in
+        const isLoggedIn = this.authService.isAuthenticated();
+        
+        if (isLoggedIn) {
+          document.getElementById('join-btn').style.display = 'block';
+          document.getElementById('join-btn').addEventListener('click', () => this.joinServer());
+        } else {
+          document.getElementById('login-btn').style.display = 'block';
+          document.getElementById('login-btn').addEventListener('click', () => {
+            window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname);
+          });
+        }
+      } catch (error) {
+        console.error('Failed to initialize invite handler:', error);
+        this.showError('Failed to load invite');
+      }
+    }
+
+    async loadInviteInfo() {
+      try {
+        const response = await fetch(`http://localhost:4000/api/invites/${this.inviteCode}`);
+        const data = await response.json();
+        
+        if (response.ok) {
+          this.invite = data.invite;
+          this.renderInviteInfo(data.invite, data.server);
+        } else {
+          this.showError(data.error || 'Invite not found');
+        }
+      } catch (error) {
+        console.error('Failed to load invite info:', error);
+        this.showError('Failed to load invite');
+      }
+    }
+
+    renderInviteInfo(invite, server) {
+      const inviteInfo = document.getElementById('invite-info');
+      const expiresAt = invite.expires_at ? new Date(invite.expires_at).toLocaleString() : 'Never';
+      
+      inviteInfo.innerHTML = `
+        <div class="server-info">
+          <div class="server-icon">${server.icon_url || '🏢'}</div>
+          <div class="server-details">
+            <h2>${server.name}</h2>
+            <p class="server-description">${server.description || 'No description'}</p>
+          </div>
+        </div>
+        <div class="invite-details">
+          <div class="invite-detail">
+            <span class="label">Uses:</span>
+            <span class="value">${invite.uses}/${invite.max_uses || '∞'}</span>
+          </div>
+          <div class="invite-detail">
+            <span class="label">Expires:</span>
+            <span class="value">${expiresAt}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    async joinServer() {
+      try {
+        const response = await this.authService.apiCall(`/invites/${this.inviteCode}/join`, {
+          method: 'POST'
+        });
+        
+        if (response.message) {
+          alert(response.message);
+          // Redirect to chat
+          window.location.href = '/chat';
+        }
+      } catch (error) {
+        console.error('Failed to join server:', error);
+        alert('Failed to join server: ' + error.message);
+      }
+    }
+
+    showError(message) {
+      const inviteInfo = document.getElementById('invite-info');
+      inviteInfo.innerHTML = `
+        <div class="error-message">
+          <div class="error-icon">❌</div>
+          <p>${message}</p>
+        </div>
+      `;
+    }
+  }
+
+  // Initialize when page loads
+  document.addEventListener('DOMContentLoaded', () => {
+    new InviteHandler();
+  });
+</script>
+
+<style>
+  .invite-container {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: var(--background0);
+    padding: 2rem;
+  }
+
+  .invite-card {
+    background: var(--background1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    max-width: 500px;
+    width: 100%;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  }
+
+  .invite-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .invite-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+  }
+
+  .invite-header h1 {
+    margin: 0;
+    color: var(--primary);
+    font-size: 2rem;
+  }
+
+  .invite-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .server-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: var(--background2);
+    border-radius: 8px;
+  }
+
+  .server-icon {
+    font-size: 2rem;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--background0);
+    border-radius: 50%;
+  }
+
+  .server-details h2 {
+    margin: 0 0 0.5rem 0;
+    color: var(--foreground0);
+    font-size: 1.5rem;
+  }
+
+  .server-description {
+    margin: 0;
+    color: var(--foreground2);
+    font-size: 1rem;
+  }
+
+  .invite-details {
+    display: flex;
+    justify-content: space-between;
+    padding: 1rem;
+    background: var(--background2);
+    border-radius: 8px;
+  }
+
+  .invite-detail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .invite-detail .label {
+    font-size: 0.9rem;
+    color: var(--foreground2);
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .invite-detail .value {
+    font-size: 1.1rem;
+    color: var(--foreground0);
+    font-weight: 600;
+  }
+
+  .invite-actions {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  .btn {
+    padding: 1rem 2rem;
+    border: none;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 120px;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: var(--background0);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .btn-secondary {
+    background: var(--background2);
+    color: var(--foreground1);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    background: var(--background3);
+    border-color: var(--primary);
+  }
+
+  .loading {
+    text-align: center;
+    color: var(--foreground2);
+    padding: 2rem;
+  }
+
+  .error-message {
+    text-align: center;
+    padding: 2rem;
+  }
+
+  .error-icon {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .error-message p {
+    margin: 0;
+    color: var(--error);
+    font-size: 1.1rem;
+  }
+
+  @media (max-width: 600px) {
+    .invite-container {
+      padding: 1rem;
+    }
+    
+    .invite-card {
+      padding: 1.5rem;
+    }
+    
+    .server-info {
+      flex-direction: column;
+      text-align: center;
+    }
+    
+    .invite-actions {
+      flex-direction: column;
+    }
+  }
+</style>

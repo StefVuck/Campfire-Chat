@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple WebSocket Test</title>
+</head>
+<body>
+    <h1>Simple WebSocket Test</h1>
+    <div id="messages"></div>
+    <input type="text" id="messageInput" placeholder="Type a message..." />
+    <button id="sendButton">Send</button>
+    <button id="pingButton">Ping</button>
+    
+    <script src="https://cdn.jsdelivr.net/npm/phoenix@1.7.12/priv/static/phoenix.min.js"></script>
+    <script>
+        const messages = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const pingButton = document.getElementById('pingButton');
+
+        function addMessage(text) {
+            const messageEl = document.createElement('div');
+            messageEl.style.margin = '5px 0';
+            messageEl.style.padding = '5px';
+            messageEl.style.background = '#f0f0f0';
+            messageEl.style.borderRadius = '3px';
+            messageEl.textContent = text;
+            messages.appendChild(messageEl);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        // Use Phoenix's built-in Socket
+        const socket = new Phoenix.Socket("ws://localhost:4000/socket/websocket");
+        socket.connect();
+
+        const channel = socket.channel("room:lobby", {});
+
+        channel.join()
+            .receive("ok", resp => { 
+                console.log("Joined successfully", resp); 
+                addMessage("✅ Connected to room:lobby");
+            })
+            .receive("error", resp => { 
+                console.log("Unable to join", resp); 
+                addMessage("❌ Failed to connect");
+            });
+
+        // Listen for messages
+        channel.on("new_message", payload => {
+            console.log("Received new_message:", payload);
+            addMessage(`📨 Message: ${payload.body}`);
+        });
+
+        channel.on("shout", payload => {
+            console.log("Received shout:", payload);
+            addMessage(`📢 Shout: ${payload.body}`);
+        });
+
+        // Send message
+        sendButton.addEventListener('click', () => {
+            const message = messageInput.value.trim();
+            if (message) {
+                console.log("Sending message:", message);
+                channel.push("new_message", { body: message })
+                    .receive("ok", resp => {
+                        console.log("Message sent successfully", resp);
+                        addMessage(`✅ Sent: ${message}`);
+                    })
+                    .receive("error", resp => {
+                        console.log("Message failed to send", resp);
+                        addMessage(`❌ Failed to send: ${message}`);
+                    });
+                messageInput.value = '';
+            }
+        });
+
+        // Ping test
+        pingButton.addEventListener('click', () => {
+            console.log("Sending ping");
+            channel.push("ping", { body: "ping" })
+                .receive("ok", resp => {
+                    console.log("Ping response:", resp);
+                    addMessage(`🏓 Ping response: ${JSON.stringify(resp)}`);
+                })
+                .receive("error", resp => {
+                    console.log("Ping failed:", resp);
+                    addMessage(`❌ Ping failed: ${JSON.stringify(resp)}`);
+                });
+        });
+
+        // Enter key to send
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendButton.click();
+            }
+        });
+
+        addMessage('🏕️ WebSocket test page loaded');
+    </script>
+</body>
+</html>

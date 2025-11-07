@@ -1,0 +1,133 @@
+---
+import ChatLayout from '../layouts/ChatLayout.astro';
+---
+
+<script src="../scripts/auth.js"></script>
+
+<ChatLayout title="🏕️ Campfire">
+  <div class="landing-container">
+    <div class="landing-content">
+      <div class="landing-logo">
+        <span class="landing-icon">🏕️</span>
+        <h1>Campfire</h1>
+        <p>Terminal-style chat for developers</p>
+      </div>
+      
+      <div class="landing-actions">
+        <a href="/login" class="landing-btn primary">Sign In</a>
+        <a href="/register" class="landing-btn secondary">Create Account</a>
+      </div>
+    </div>
+  </div>
+</ChatLayout>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const authService = new AuthService();
+    
+    // If already logged in, redirect to chat
+    if (authService.isAuthenticated()) {
+      window.location.href = '/chat';
+    }
+  });
+</script>
+
+<style>
+  .landing-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: var(--background0);
+    padding: 2rem;
+  }
+
+  .landing-content {
+    text-align: center;
+    max-width: 600px;
+  }
+
+  .landing-logo {
+    margin-bottom: 3rem;
+  }
+
+  .landing-icon {
+    font-size: 4rem;
+    color: var(--primary);
+    display: block;
+    margin-bottom: 1rem;
+  }
+
+  .landing-logo h1 {
+    color: var(--primary);
+    font-size: 3rem;
+    font-weight: 600;
+    margin: 0 0 1rem 0;
+  }
+
+  .landing-logo p {
+    color: var(--foreground2);
+    font-size: 1.2rem;
+    margin: 0;
+  }
+
+  .landing-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .landing-btn {
+    padding: 1rem 2rem;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1.1rem;
+    transition: all 0.2s;
+    display: inline-block;
+    min-width: 150px;
+  }
+
+  .landing-btn.primary {
+    background: var(--primary);
+    color: var(--background0);
+  }
+
+  .landing-btn.primary:hover {
+    background: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .landing-btn.secondary {
+    background: var(--background1);
+    color: var(--foreground0);
+    border: 1px solid var(--border);
+  }
+
+  .landing-btn.secondary:hover {
+    background: var(--background2);
+    border-color: var(--primary);
+    transform: translateY(-2px);
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .landing-container {
+      padding: 1rem;
+    }
+    
+    .landing-logo h1 {
+      font-size: 2.5rem;
+    }
+    
+    .landing-logo p {
+      font-size: 1rem;
+    }
+    
+    .landing-actions {
+      flex-direction: column;
+      align-items: center;
+    }
+  }
+</style>

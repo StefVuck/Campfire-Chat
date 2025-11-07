@@ -1,0 +1,3249 @@
+---
+import ChatLayout from '../layouts/ChatLayout.astro';
+---
+
+<script src="../scripts/auth.js"></script>
+
+<ChatLayout title="🏕️ Campfire">
+  <div id="main-container" class="main-container">
+    <div id="main" class="chat-app">
+      
+      <!-- Chat Container -->
+      <div class="chat-container">
+        
+        <!-- Sidebar -->
+        <div class="sidebar">
+          <!-- Server/App Header -->
+          <div class="app-header">
+            <div class="app-title">
+              <span class="app-icon">🏕️</span>
+              <span class="app-name">Campfire</span>
+            </div>
+            <div class="user-info">
+              <div class="user-profile" id="user-profile">
+                <div class="user-avatar" id="user-avatar">🏕️</div>
+                <div class="user-details">
+                  <span id="current-user">Loading...</span>
+                  <span class="user-status online"></span>
+                </div>
+              </div>
+              <div class="user-actions">
+                <button id="profile-btn" class="profile-btn" title="Edit Profile">✏️</button>
+                <button id="logout-btn" class="logout-btn" title="Logout">⏻</button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Servers -->
+          <div class="servers-section">
+            <div class="section-header">
+              <span class="section-title">Servers</span>
+              <button id="create-server-btn" class="add-server-btn" title="Create server">+</button>
+            </div>
+            <div class="server-list" id="server-list">
+              <!-- Default server -->
+              <div class="server-item active" data-server-id="default">
+                <span class="server-indicator"></span>
+                <span class="server-icon">🏕️</span>
+                <span class="server-name">Default</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Channels -->
+          <div class="channels-section">
+            <div class="section-header">
+              <span class="section-title">Text Channels</span>
+              <button id="create-channel-btn" class="add-channel-btn" title="Add channel">+</button>
+            </div>
+            <div class="channel-list" id="channel-list">
+              <div class="channel-item active" data-channel="lobby">
+                <span class="channel-hash">#</span>
+                <span class="channel-name">lobby</span>
+                <span class="channel-count">3</span>
+              </div>
+              <div class="channel-item" data-channel="general">
+                <span class="channel-hash">#</span>
+                <span class="channel-name">general</span>
+                <span class="channel-count">1</span>
+              </div>
+              <div class="channel-item" data-channel="random">
+                <span class="channel-hash">#</span>
+                <span class="channel-name">random</span>
+                <span class="channel-count">0</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Direct Messages -->
+          <div class="dms-section">
+            <div class="section-header">
+              <span class="section-title">Direct Messages</span>
+              <button id="create-dm-btn" class="add-channel-btn" title="Start DM">+</button>
+            </div>
+            <div class="dm-list" id="dm-list">
+              <!-- DMs will be populated here -->
+            </div>
+          </div>
+        </div>
+        
+        <!-- Main Chat Area -->
+        <div class="chat-main">
+          <!-- Chat Header -->
+          <div class="chat-header">
+            <div class="channel-info">
+              <span class="channel-hash">#</span>
+              <span id="current-channel-name">lobby</span>
+              <span class="channel-description">General discussion</span>
+            </div>
+            <div class="header-actions">
+              <div class="connection-status">
+                <span id="status-indicator" class="status-dot offline"></span>
+                <span id="status-text">Disconnected</span>
+              </div>
+              <button class="header-btn" title="Channel info">ℹ</button>
+              <button id="server-settings-btn" class="header-btn" title="Server settings" style="display: none;">⚙️</button>
+            </div>
+          </div>
+          
+          <!-- Messages Area -->
+          <div class="messages-container" id="messages">
+            <div class="welcome-message">
+              <div class="welcome-content">
+                <div class="welcome-icon">🏕️</div>
+                <div class="welcome-text">
+                  <h3>Welcome to #lobby</h3>
+                  <p>This is the beginning of the #lobby channel.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Message Reply Context -->
+          <div id="reply-context" class="reply-context" style="display: none;">
+            <div class="reply-header">
+              <span class="reply-icon">↳</span>
+              <span class="reply-text">Replying to <strong id="reply-user"></strong></span>
+              <button id="cancel-reply" class="cancel-reply">×</button>
+            </div>
+            <div class="reply-preview" id="reply-preview"></div>
+          </div>
+
+          <!-- Message Input -->
+          <div class="message-input-container">
+            <div class="input-wrapper">
+              <input 
+                type="text" 
+                id="message-input" 
+                placeholder="Message #lobby"
+                autocomplete="off"
+              />
+              <button id="send-button" class="send-btn" title="Send message">
+                <span class="send-icon">→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        
+      </div>
+    </div>
+    
+    <!-- Status Bar -->
+    <div id="statusline" class="statusline">
+      <div class="status-left">
+        <span class="status-badge mode">NORMAL</span>
+        <span class="status-badge">
+          <span class="branch-icon">🏕️</span>
+          <span class="branch-name">campfire-chat</span>
+        </span>
+      </div>
+      <div class="status-center">
+        <span class="status-badge" id="current-file">#lobby</span>
+      </div>
+      <div class="status-right">
+        <span class="status-badge" id="user-count">3 users</span>
+        <span class="status-badge" id="message-count">0 messages</span>
+        <span class="status-badge cursor-pos">1:1</span>
+      </div>
+    </div>
+    
+    <!-- Command Line -->
+    <input id="cmdline" class="cmdline" aria-label="command line" />
+    
+    <!-- Create Server Modal -->
+    <div id="create-server-modal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Create Server</h3>
+          <button class="modal-close" data-modal="create-server-modal">×</button>
+        </div>
+        <form id="create-server-form">
+          <div class="form-group">
+            <label for="server-name">Server Name</label>
+            <input type="text" id="server-name" name="name" required />
+          </div>
+          <div class="form-group">
+            <label for="server-description">Description (optional)</label>
+            <textarea id="server-description" name="description" rows="3"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" data-modal="create-server-modal">Cancel</button>
+            <button type="submit" class="btn-primary">Create Server</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    
+    <!-- Create Channel Modal -->
+    <div id="create-channel-modal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Create Channel</h3>
+          <button class="modal-close" data-modal="create-channel-modal">×</button>
+        </div>
+        <form id="create-channel-form">
+          <div class="form-group">
+            <label for="channel-name">Channel Name</label>
+            <input type="text" id="channel-name" name="name" required />
+          </div>
+          <div class="form-group">
+            <label for="channel-description">Description (optional)</label>
+            <textarea id="channel-description" name="description" rows="3"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" data-modal="create-channel-modal">Cancel</button>
+            <button type="submit" class="btn-primary">Create Channel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    
+    <!-- Server Settings Modal -->
+    <div id="server-settings-modal" class="modal" style="display: none;">
+      <div class="modal-content large">
+        <div class="modal-header">
+          <h3>Server Settings</h3>
+          <button class="modal-close" data-modal="server-settings-modal">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="settings-tabs">
+            <button class="tab-btn active" data-tab="general">General</button>
+            <button class="tab-btn" data-tab="members">Members</button>
+            <button class="tab-btn" data-tab="invites">Invites</button>
+          </div>
+          
+          <div class="tab-content" id="general-tab">
+            <form id="server-settings-form">
+              <div class="form-group">
+                <label for="edit-server-name">Server Name</label>
+                <input type="text" id="edit-server-name" name="name" required />
+              </div>
+              <div class="form-group">
+                <label for="edit-server-description">Description</label>
+                <textarea id="edit-server-description" name="description" rows="3"></textarea>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn-primary">Save Changes</button>
+              </div>
+            </form>
+            
+            <div class="danger-zone">
+              <h4>Danger Zone</h4>
+              <p>Delete this server permanently. This action cannot be undone.</p>
+              <button id="delete-server-btn" class="btn-danger">Delete Server</button>
+            </div>
+          </div>
+          
+          <div class="tab-content" id="members-tab" style="display: none;">
+            <div class="section-header">
+              <h4>Server Members</h4>
+              <button id="add-member-btn" class="btn-primary btn-small">Add Member</button>
+            </div>
+            <div id="members-list" class="members-list">
+              <!-- Members will be populated here -->
+            </div>
+          </div>
+          
+          <div class="tab-content" id="invites-tab" style="display: none;">
+            <div class="section-header">
+              <h4>Server Invites</h4>
+              <button id="create-invite-btn" class="btn-primary btn-small">Create Invite</button>
+            </div>
+            <div id="invites-list" class="invites-list">
+              <!-- Invites will be populated here -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Add Member Modal -->
+    <div id="add-member-modal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Add Member</h3>
+          <button class="modal-close" data-modal="add-member-modal">×</button>
+        </div>
+        <form id="add-member-form">
+          <div class="form-group">
+            <label for="member-username">Username</label>
+            <input type="text" id="member-username" name="username" required placeholder="username" />
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" data-modal="add-member-modal">Cancel</button>
+            <button type="submit" class="btn-primary">Add Member</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    
+    <!-- Create Invite Modal -->
+    <div id="create-invite-modal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Create Invite</h3>
+          <button class="modal-close" data-modal="create-invite-modal">×</button>
+        </div>
+        <form id="create-invite-form">
+          <div class="form-group">
+            <label for="invite-max-uses">Max Uses (0 = unlimited)</label>
+            <input type="number" id="invite-max-uses" name="max_uses" min="0" value="0" />
+          </div>
+          <div class="form-group">
+            <label for="invite-expires">Expires (optional)</label>
+            <input type="datetime-local" id="invite-expires" name="expires_at" />
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" data-modal="create-invite-modal">Cancel</button>
+            <button type="submit" class="btn-primary">Create Invite</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Profile Edit Modal -->
+    <div id="profile-modal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Edit Profile</h3>
+          <button class="modal-close" data-modal="profile-modal">×</button>
+        </div>
+        <form id="profile-form">
+          <div class="form-group">
+            <label for="profile-display-name">Display Name</label>
+            <input type="text" id="profile-display-name" name="display_name" maxlength="100" />
+          </div>
+          <div class="form-group">
+            <label for="profile-emoji">Emoji Avatar</label>
+            <div class="emoji-picker">
+              <input type="text" id="profile-emoji" name="emoji_avatar" maxlength="2" placeholder="🏕️" />
+              <div class="emoji-suggestions">
+                <span class="emoji-option" data-emoji="🏕️">🏕️</span>
+                <span class="emoji-option" data-emoji="😎">😎</span>
+                <span class="emoji-option" data-emoji="🚀">🚀</span>
+                <span class="emoji-option" data-emoji="💻">💻</span>
+                <span class="emoji-option" data-emoji="🎮">🎮</span>
+                <span class="emoji-option" data-emoji="🌟">🌟</span>
+                <span class="emoji-option" data-emoji="⚡">⚡</span>
+                <span class="emoji-option" data-emoji="🎯">🎯</span>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="profile-description">Description</label>
+            <textarea id="profile-description" name="description" rows="3" maxlength="500" placeholder="Tell us about yourself..."></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" data-modal="profile-modal">Cancel</button>
+            <button type="submit" class="btn-primary">Save Profile</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Start DM Modal -->
+    <div id="start-dm-modal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Start Direct Message</h3>
+          <button class="modal-close" data-modal="start-dm-modal">×</button>
+        </div>
+        <form id="start-dm-form">
+          <div class="form-group">
+            <label for="dm-username">Username</label>
+            <input type="text" id="dm-username" name="username" required placeholder="Enter username" />
+            <div class="search-results" id="dm-search-results"></div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" data-modal="start-dm-modal">Cancel</button>
+            <button type="submit" class="btn-primary">Start Conversation</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+
+    <!-- User Profile View Modal -->
+    <div id="user-profile-modal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>User Profile</h3>
+          <button class="modal-close" data-modal="user-profile-modal">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="profile-display">
+            <div class="profile-avatar-large" id="profile-avatar-display">🏕️</div>
+            <div class="profile-info">
+              <h4 id="profile-username-display">Username</h4>
+              <p id="profile-display-name-display">Display Name</p>
+              <p id="profile-description-display">Description</p>
+            </div>
+          </div>
+          <div class="profile-actions">
+            <button id="send-dm-btn" class="btn-primary">Send Message</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ChatLayout>
+
+<script>
+  class CampfireChat {
+    constructor() {
+      this.ws = null;
+      this.currentChannel = 'lobby';
+      this.currentServer = 'default';
+      this.isConnected = false;
+      this.messageInput = document.getElementById('message-input');
+      this.sendButton = document.getElementById('send-button');
+      this.messagesContainer = document.getElementById('messages');
+      this.statusIndicator = document.getElementById('status-indicator');
+      this.authService = new AuthService();
+      this.currentUser = null;
+      this.servers = [];
+      this.channels = [];
+      this.directMessages = [];
+      this.currentDM = null;
+      this.replyingTo = null;
+      this.recentMessages = new Map(); // Store recent messages for reply functionality
+      
+      this.init();
+    }
+
+    async init() {
+      // Check authentication
+      if (!this.authService.requireAuth()) {
+        return;
+      }
+
+      try {
+        // Load user info
+        await this.loadUserInfo();
+        
+        // Setup event listeners
+        this.setupEventListeners();
+        
+        // Set initial server and channel BEFORE rendering
+        this.currentServer = 'default';
+        this.currentChannel = 'lobby';
+        
+        // Load servers and channels
+        await this.loadServers();
+        
+        // Load direct messages
+        await this.loadDirectMessages();
+        
+        // Connect to WebSocket
+        this.connect();
+        
+        // Refresh DM list every 30 seconds to catch new messages
+        setInterval(async () => {
+          await this.loadDirectMessages();
+        }, 30000);
+      } catch (error) {
+        console.error('Initialization failed:', error);
+        this.authService.logout();
+        window.location.href = '/login';
+      }
+    }
+
+    async loadUserInfo() {
+      try {
+        const userData = await this.authService.getMe();
+        this.currentUser = userData.user;
+        this.updateUserDisplay();
+      } catch (error) {
+        console.error('Failed to load user info:', error);
+        throw error;
+      }
+    }
+    
+    updateUserDisplay() {
+      const displayName = this.currentUser.display_name || this.currentUser.username;
+      const emoji = this.currentUser.emoji_avatar || '🏕️';
+      
+      document.getElementById('current-user').textContent = displayName;
+      document.getElementById('user-avatar').textContent = emoji;
+    }
+    
+    setupEventListeners() {
+      // Send message on button click
+      this.sendButton.addEventListener('click', () => this.sendMessage());
+      
+      // Send message on Enter key
+      this.messageInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          this.sendMessage();
+        }
+      });
+      
+      // Channel switching (using event delegation)
+      document.getElementById('channel-list').addEventListener('click', (e) => {
+        const channelItem = e.target.closest('.channel-item');
+        if (channelItem) {
+          const channel = channelItem.dataset.channel;
+          this.switchChannel(channel);
+        }
+      });
+      
+      // Vim-like keyboard shortcuts
+      document.addEventListener('keydown', (e) => {
+        // Skip if typing in input
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        
+        // Command line mode
+        if (e.key === ':') {
+          e.preventDefault();
+          this.showCommandLine();
+        }
+        
+        // Focus message input
+        if (e.key === 'i' || e.key === 'I') {
+          e.preventDefault();
+          this.messageInput.focus();
+        }
+        
+        // Channel switching
+        if (e.key === '1') {
+          e.preventDefault();
+          this.switchChannel('lobby');
+        }
+        if (e.key === '2') {
+          e.preventDefault();
+          this.switchChannel('general');
+        }
+        if (e.key === '3') {
+          e.preventDefault();
+          this.switchChannel('random');
+        }
+      });
+      
+      // Command line handling
+      const cmdline = document.getElementById('cmdline');
+      cmdline.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          this.handleCommand(cmdline.value);
+          cmdline.value = '';
+          this.hideCommandLine();
+        }
+        if (e.key === 'Escape') {
+          cmdline.value = '';
+          this.hideCommandLine();
+        }
+      });
+
+      // Logout button
+      document.getElementById('logout-btn').addEventListener('click', () => {
+        this.logout();
+      });
+
+      // Server management
+      document.getElementById('create-server-btn').addEventListener('click', () => {
+        this.showModal('create-server-modal');
+      });
+
+      document.getElementById('create-server-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.createServer();
+      });
+
+      // Channel management
+      document.getElementById('create-channel-btn').addEventListener('click', () => {
+        this.showModal('create-channel-modal');
+      });
+
+      document.getElementById('create-channel-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.createChannel();
+      });
+
+      // Modal handlers
+      document.querySelectorAll('.modal-close, .btn-secondary').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const modalId = e.target.dataset.modal;
+          if (modalId) {
+            this.hideModal(modalId);
+          }
+        });
+      });
+
+      // Server switching (using event delegation)
+      document.getElementById('server-list').addEventListener('click', (e) => {
+        const serverItem = e.target.closest('.server-item');
+        if (serverItem) {
+          const serverId = serverItem.dataset.serverId;
+          this.switchServer(serverId);
+        }
+      });
+      
+      // Server settings
+      document.getElementById('server-settings-btn').addEventListener('click', () => {
+        this.showServerSettings();
+      });
+      
+      // Settings form submission
+      document.getElementById('server-settings-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.updateServerSettings();
+      });
+      
+      // Settings tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const tabName = e.target.dataset.tab;
+          this.switchSettingsTab(tabName);
+        });
+      });
+      
+      // Add member
+      document.getElementById('add-member-btn').addEventListener('click', () => {
+        this.showModal('add-member-modal');
+      });
+      
+      document.getElementById('add-member-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.addMember();
+      });
+      
+      // Create invite
+      document.getElementById('create-invite-btn').addEventListener('click', () => {
+        this.showModal('create-invite-modal');
+      });
+      
+      document.getElementById('create-invite-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.createInvite();
+      });
+      
+      // Delete server
+      document.getElementById('delete-server-btn').addEventListener('click', () => {
+        this.deleteServer();
+      });
+
+      // Profile management
+      document.getElementById('profile-btn').addEventListener('click', () => {
+        this.showProfileModal();
+      });
+
+      document.getElementById('profile-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.updateProfile();
+      });
+
+      // Emoji picker
+      document.querySelectorAll('.emoji-option').forEach(option => {
+        option.addEventListener('click', (e) => {
+          const emoji = e.target.dataset.emoji;
+          document.getElementById('profile-emoji').value = emoji;
+        });
+      });
+
+      // Direct messages
+      document.getElementById('create-dm-btn').addEventListener('click', () => {
+        this.showModal('start-dm-modal');
+      });
+
+      document.getElementById('start-dm-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.startDirectMessage();
+      });
+
+      // DM username search
+      document.getElementById('dm-username').addEventListener('input', (e) => {
+        this.searchUsers(e.target.value);
+      });
+
+      // Reply functionality
+      document.getElementById('cancel-reply').addEventListener('click', () => {
+        this.cancelReply();
+      });
+
+      // Message context menu (right-click for reply)
+      document.addEventListener('contextmenu', (e) => {
+        const messageEl = e.target.closest('.message');
+        if (messageEl) {
+          e.preventDefault();
+          this.showMessageContextMenu(e, messageEl);
+        }
+      });
+
+      // Click outside to close context menu
+      document.addEventListener('click', () => {
+        const contextMenu = document.getElementById('message-context-menu');
+        if (contextMenu) {
+          contextMenu.remove();
+        }
+      });
+    }
+    
+    connect() {
+      this.updateStatus('🟡 Connecting...');
+      const token = this.authService.getToken();
+      this.ws = new WebSocket(`ws://localhost:4000/socket/websocket?token=${token}`);
+      
+      this.ws.onopen = () => {
+        this.updateStatus('🟢 Connected');
+        this.isConnected = true;
+        this.joinServer(this.currentServer);
+      };
+      
+      this.ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        this.handleMessage(data);
+      };
+      
+      this.ws.onclose = () => {
+        this.updateStatus('🔴 Disconnected');
+        this.isConnected = false;
+        // Reconnect after 5 seconds
+        setTimeout(() => this.connect(), 5000);
+      };
+      
+      this.ws.onerror = (error) => {
+        console.error('WebSocket error:', error);
+        this.updateStatus('🔴 Error');
+      };
+    }
+    
+    joinServer(serverId) {
+      if (serverId === 'default') {
+        this.joinChannel(this.currentChannel);
+        return;
+      }
+      
+      // Don't join server if serverId is null (happens in DM mode)
+      if (!serverId || serverId === 'null') {
+        return;
+      }
+      
+      const joinMsg = {
+        topic: `server:${serverId}`,
+        event: 'phx_join',
+        payload: {},
+        ref: Date.now().toString()
+      };
+      
+      this.ws.send(JSON.stringify(joinMsg));
+    }
+    
+    joinChannel(channel) {
+      const joinMsg = {
+        topic: `room:${channel}`,
+        event: 'phx_join',
+        payload: {},
+        ref: Date.now().toString()
+      };
+      
+      this.ws.send(JSON.stringify(joinMsg));
+    }
+    
+    joinServerChannel(channelId) {
+      const joinMsg = {
+        topic: `server:${this.currentServer}`,
+        event: 'join_channel',
+        payload: { channel_id: channelId },
+        ref: Date.now().toString()
+      };
+      
+      this.ws.send(JSON.stringify(joinMsg));
+    }
+    
+    switchChannel(channel) {
+      // Set current channel first
+      this.currentChannel = channel;
+
+      // Clear DM state when switching to a channel
+      this.currentDM = null;
+
+      // Get channel name for display
+      let channelName = channel;
+      if (this.currentServer !== 'default') {
+        const channelObj = this.channels.find(c => c.id === channel);
+        if (channelObj) {
+          channelName = channelObj.name;
+        }
+      }
+
+      // Re-render channels to update visual state
+      this.renderChannels();
+
+      // Update header and UI
+      document.getElementById('current-channel-name').textContent = channelName;
+      document.getElementById('current-file').textContent = `#${channelName}`;
+
+      // Update message input placeholder
+      this.messageInput.placeholder = `Message #${channelName}`;
+
+      // Clear messages and show welcome
+      this.messagesContainer.innerHTML = `
+        <div class="welcome-message">
+          <div class="welcome-content">
+            <div class="welcome-icon">🏕️</div>
+            <div class="welcome-text">
+              <h3>Welcome to #${channelName}</h3>
+              <p>This is the beginning of the #${channelName} channel.</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Join the channel
+      if (this.isConnected) {
+        if (this.currentServer === 'default') {
+          this.joinChannel(channel);
+        } else {
+          this.joinServerChannel(channel);
+        }
+      }
+    }
+    
+    handleMessage(data) {
+      if (data.event === 'new_message') {
+        const payload = data.payload;
+
+        // Filter messages based on context: DM vs server channel
+        if (payload.dm_channel_id) {
+          // This is a DM message - only show if we're in the matching DM conversation
+          if (!this.currentDM || payload.dm_channel_id !== this.currentDM.id) {
+            return; // Ignore DMs not for current conversation
+          }
+        } else if (payload.channel_id) {
+          // This is a server channel message - only show if we're in the matching channel
+          if (payload.channel_id !== this.currentChannel) {
+            return; // Ignore messages for other channels
+          }
+        } else if (this.currentServer === 'default') {
+          // This is a default room channel message
+          // These messages don't have channel_id but use room name
+          // Only filter if we're not in a DM
+          if (this.currentDM) {
+            return; // Ignore room messages when viewing DMs
+          }
+        }
+
+        const username = payload.username || 'User';
+        const body = payload.body;
+        const timestamp = payload.timestamp ? new Date(payload.timestamp).toLocaleTimeString() : new Date().toLocaleTimeString();
+
+        // Create a message object for basic functionality
+        const messageData = {
+          id: payload.id || Date.now().toString(),
+          content: body,
+          user: payload.user || { username: username },
+          user_id: payload.user_id,
+          channel_id: payload.channel_id,
+          reply_to_id: payload.reply_to_id
+        };
+
+        // Store message in recent messages for future reply functionality
+        this.recentMessages.set(messageData.id, messageData);
+
+        this.displayMessage(body, username, timestamp, messageData);
+      } else if (data.event === 'phx_reply' && data.payload && data.payload.response) {
+        // Handle server channel responses - join_channel returns {channel: channel, messages: messages}
+        if (data.payload.response.messages) {
+          const messages = data.payload.response.messages;
+          this.displayHistoricalMessages(messages);
+        } else if (data.payload.response.channel && data.payload.response.messages) {
+          // Server channel response structure
+          const messages = data.payload.response.messages;
+          this.displayHistoricalMessages(messages);
+        }
+      }
+    }
+    
+    displayMessage(content, username, timestamp, messageData = null) {
+      const messageEl = document.createElement('div');
+      messageEl.className = 'message';
+      messageEl.setAttribute('data-message-id', messageData?.id || '');
+      
+      // Handle user avatar
+      const userEmoji = messageData?.user?.emoji_avatar || '👤';
+      const displayName = messageData?.user?.display_name || username;
+      
+      messageEl.innerHTML = `
+        <div class="message-header">
+          <div class="message-user">
+            <span class="message-avatar">${userEmoji}</span>
+            <span class="username clickable" data-user-id="${messageData?.user?.id || ''}">${displayName}</span>
+            <span class="username-handle">@${username}</span>
+          </div>
+          <span class="timestamp">${timestamp || new Date().toLocaleTimeString()}</span>
+        </div>
+        <div class="message-content">${content}</div>
+      `;
+      
+      // Add click handler for username
+      const usernameEl = messageEl.querySelector('.username.clickable');
+      if (usernameEl && messageData?.user?.id) {
+        usernameEl.addEventListener('click', () => {
+          this.showUserProfile(messageData.user.id);
+        });
+      }
+      
+      // Store message for future reply functionality
+      if (messageData?.id) {
+        this.recentMessages.set(messageData.id, {
+          id: messageData.id,
+          content: content,
+          user: { username: username },
+          timestamp: timestamp
+        });
+      }
+      
+      this.messagesContainer.appendChild(messageEl);
+      this.messagesContainer.scrollTop = this.messagesContainer.scrollHeight;
+    }
+    
+    displayHistoricalMessages(messages) {
+      // Clear welcome message
+      this.messagesContainer.innerHTML = '';
+      
+      // Display historical messages
+      messages.forEach(message => {
+        const timestamp = message.inserted_at ? new Date(message.inserted_at).toLocaleTimeString() : new Date().toLocaleTimeString();
+        const messageData = {
+          id: message.id,
+          content: message.content,
+          user: message.user || { username: 'User' },
+          user_id: message.user_id,
+          channel_id: message.channel_id,
+          reply_to_id: message.reply_to_id
+        };
+        this.displayMessage(message.content, message.user?.username || 'User', timestamp, messageData);
+      });
+    }
+    
+    updateStatus(status) {
+      const statusIndicator = document.getElementById('status-indicator');
+      const statusText = document.getElementById('status-text');
+      
+      switch(status) {
+        case '🟢 Connected':
+          statusIndicator.className = 'status-dot online';
+          statusText.textContent = 'Connected';
+          break;
+        case '🟡 Connecting...':
+          statusIndicator.className = 'status-dot connecting';
+          statusText.textContent = 'Connecting...';
+          break;
+        case '🔴 Disconnected':
+        default:
+          statusIndicator.className = 'status-dot offline';
+          statusText.textContent = 'Disconnected';
+          break;
+      }
+    }
+    
+    showCommandLine() {
+      const cmdline = document.getElementById('cmdline');
+      cmdline.classList.add('active');
+      cmdline.focus();
+    }
+    
+    hideCommandLine() {
+      const cmdline = document.getElementById('cmdline');
+      cmdline.classList.remove('active');
+    }
+    
+    handleCommand(command) {
+      const cmd = command.toLowerCase().trim();
+      
+      if (cmd.startsWith('join ') || cmd.startsWith('j ')) {
+        const channel = cmd.split(' ')[1];
+        if (channel) {
+          this.switchChannel(channel);
+        }
+      } else if (cmd === 'connect' || cmd === 'c') {
+        this.connect();
+      } else if (cmd === 'disconnect' || cmd === 'd') {
+        if (this.ws) {
+          this.ws.close();
+        }
+      } else if (cmd === 'clear' || cmd === 'cls') {
+        this.messagesContainer.innerHTML = '';
+      } else if (cmd === 'help' || cmd === 'h') {
+        this.displayMessage('Available commands: join <channel>, connect, disconnect, clear, help, logout', 'System');
+      } else if (cmd.startsWith('say ') || cmd.startsWith('s ')) {
+        const message = command.substring(4);
+        if (message.trim()) {
+          this.messageInput.value = message;
+          this.sendMessage();
+        }
+      } else if (cmd === 'logout') {
+        this.logout();
+      }
+    }
+
+    async loadServers() {
+      try {
+        const response = await this.authService.apiCall('/servers');
+        this.servers = response.servers || [];
+        this.renderServers();
+        
+        // Also render channels for the current server to ensure proper structure
+        this.renderChannels();
+      } catch (error) {
+        console.error('Failed to load servers:', error);
+        // Keep default server for now
+        // Still render the default channels
+        this.renderChannels();
+      }
+    }
+
+    renderServers() {
+      const serverList = document.getElementById('server-list');
+      serverList.innerHTML = '';
+      
+      // Always show default server
+      const defaultServer = document.createElement('div');
+      const isDefaultActive = this.currentServer === 'default';
+      defaultServer.className = isDefaultActive ? 'server-item active' : 'server-item';
+      defaultServer.dataset.serverId = 'default';
+      defaultServer.innerHTML = `
+        <span class="server-indicator"></span>
+        <span class="server-icon">🏕️</span>
+        <span class="server-name">Default</span>
+      `;
+      serverList.appendChild(defaultServer);
+      
+      // Add user servers
+      this.servers.forEach(server => {
+        const serverEl = document.createElement('div');
+        const isActive = this.currentServer === server.id;
+        serverEl.className = isActive ? 'server-item active' : 'server-item';
+        serverEl.dataset.serverId = server.id;
+        serverEl.innerHTML = `
+          <span class="server-indicator"></span>
+          <span class="server-icon">${server.icon_url || '🏢'}</span>
+          <span class="server-name">${server.name}</span>
+        `;
+        serverList.appendChild(serverEl);
+      });
+    }
+
+    async createServer() {
+      const form = document.getElementById('create-server-form');
+      const formData = new FormData(form);
+      
+      try {
+        const response = await this.authService.apiCall('/servers', {
+          method: 'POST',
+          body: JSON.stringify({
+            server: {
+              name: formData.get('name'),
+              description: formData.get('description')
+            }
+          })
+        });
+        
+        this.servers.push(response.server);
+        this.renderServers();
+        this.hideModal('create-server-modal');
+        form.reset();
+      } catch (error) {
+        console.error('Failed to create server:', error);
+        alert('Failed to create server: ' + error.message);
+      }
+    }
+
+    async createChannel() {
+      const form = document.getElementById('create-channel-form');
+      const formData = new FormData(form);
+      
+      if (this.currentServer === 'default') {
+        alert('Cannot create channels in default server');
+        return;
+      }
+      
+      try {
+        const response = await this.authService.apiCall(`/servers/${this.currentServer}/channels`, {
+          method: 'POST',
+          body: JSON.stringify({
+            channel: {
+              name: formData.get('name'),
+              description: formData.get('description')
+            }
+          })
+        });
+        
+        this.channels.push(response.channel);
+        this.renderChannels();
+        this.hideModal('create-channel-modal');
+        form.reset();
+      } catch (error) {
+        console.error('Failed to create channel:', error);
+        alert('Failed to create channel: ' + error.message);
+      }
+    }
+
+    renderChannels() {
+      const channelList = document.getElementById('channel-list');
+      channelList.innerHTML = '';
+      
+      if (this.currentServer === 'default') {
+        // Show default channels
+        const defaultChannels = ['lobby', 'general', 'random'];
+        defaultChannels.forEach(name => {
+          const channelEl = document.createElement('div');
+          const isActive = name === this.currentChannel;
+          channelEl.className = isActive ? 'channel-item active' : 'channel-item';
+          channelEl.dataset.channel = name;
+          channelEl.innerHTML = `
+            <span class="channel-hash">#</span>
+            <span class="channel-name">${name}</span>
+            <span class="channel-count">0</span>
+          `;
+          channelList.appendChild(channelEl);
+        });
+      } else {
+        // Show server channels
+        this.channels.forEach(channel => {
+          const channelEl = document.createElement('div');
+          const isActive = channel.id === this.currentChannel;
+          channelEl.className = isActive ? 'channel-item active' : 'channel-item';
+          channelEl.dataset.channel = channel.id;
+          channelEl.innerHTML = `
+            <span class="channel-hash">#</span>
+            <span class="channel-name">${channel.name}</span>
+            <span class="channel-count">0</span>
+          `;
+          channelList.appendChild(channelEl);
+        });
+      }
+    }
+
+    switchServer(serverId) {
+      this.currentServer = serverId;
+
+      // Re-render servers to update visual state
+      this.renderServers();
+
+      this.loadChannelsForServer(serverId);
+
+      // Show/hide server settings button
+      const settingsBtn = document.getElementById('server-settings-btn');
+      if (serverId === 'default') {
+        settingsBtn.style.display = 'none';
+      } else {
+        // Check if user is server owner
+        const server = this.servers.find(s => s.id === serverId);
+        if (server && server.owner_id === this.currentUser.id) {
+          settingsBtn.style.display = 'block';
+        } else {
+          settingsBtn.style.display = 'none';
+        }
+      }
+
+      // Clear current channel and DM state when switching servers
+      this.currentChannel = null;
+      this.currentDM = null;
+      
+      // Join the server WebSocket channel
+      if (this.isConnected) {
+        this.joinServer(serverId);
+      }
+    }
+
+    async loadChannelsForServer(serverId) {
+      if (serverId === 'default') {
+        this.channels = [];
+        this.renderChannels();
+        // Auto-select default channel
+        if (!this.currentChannel) {
+          this.switchChannel('lobby');
+        }
+        return;
+      }
+      
+      try {
+        const response = await this.authService.apiCall(`/servers/${serverId}/channels`);
+        this.channels = response.channels || [];
+        this.renderChannels();
+        
+        // Auto-select first channel if available
+        if (this.channels.length > 0 && !this.currentChannel) {
+          this.switchChannel(this.channels[0].id);
+        }
+      } catch (error) {
+        console.error('Failed to load channels:', error);
+        this.channels = [];
+        this.renderChannels();
+      }
+    }
+
+    showModal(modalId) {
+      document.getElementById(modalId).style.display = 'flex';
+    }
+
+    hideModal(modalId) {
+      document.getElementById(modalId).style.display = 'none';
+    }
+
+    async showServerSettings() {
+      if (this.currentServer === 'default') return;
+      
+      const server = this.servers.find(s => s.id === this.currentServer);
+      if (!server) return;
+      
+      // Populate form with current server data
+      document.getElementById('edit-server-name').value = server.name;
+      document.getElementById('edit-server-description').value = server.description || '';
+      
+      // Load members and invites
+      await this.loadServerMembers();
+      await this.loadServerInvites();
+      
+      this.showModal('server-settings-modal');
+    }
+    
+    switchSettingsTab(tabName) {
+      // Update active tab
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+      
+      // Show/hide tab content
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.style.display = 'none';
+      });
+      document.getElementById(`${tabName}-tab`).style.display = 'block';
+    }
+    
+    async updateServerSettings() {
+      const form = document.getElementById('server-settings-form');
+      const formData = new FormData(form);
+      
+      try {
+        const response = await this.authService.apiCall(`/servers/${this.currentServer}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            server: {
+              name: formData.get('name'),
+              description: formData.get('description')
+            }
+          })
+        });
+        
+        // Update server in local array
+        const serverIndex = this.servers.findIndex(s => s.id === this.currentServer);
+        if (serverIndex !== -1) {
+          this.servers[serverIndex] = response.server;
+          this.renderServers();
+        }
+        
+        alert('Server settings updated successfully');
+      } catch (error) {
+        console.error('Failed to update server settings:', error);
+        alert('Failed to update server settings: ' + error.message);
+      }
+    }
+    
+    async loadServerMembers() {
+      try {
+        const response = await this.authService.apiCall(`/servers/${this.currentServer}/members`);
+        this.renderMembers(response.members || []);
+      } catch (error) {
+        console.error('Failed to load server members:', error);
+      }
+    }
+    
+    renderMembers(members) {
+      const membersList = document.getElementById('members-list');
+      membersList.innerHTML = '';
+      
+      members.forEach(member => {
+        const memberEl = document.createElement('div');
+        memberEl.className = 'member-item';
+        memberEl.innerHTML = `
+          <div class="member-info">
+            <span class="member-name">${member.user.username}</span>
+            <span class="member-email">${member.user.email}</span>
+            <span class="member-role ${member.role}">${member.role}</span>
+          </div>
+          <div class="member-actions">
+            ${member.role !== 'owner' ? `<button class="btn-danger btn-small" onclick="chat.removeMember('${member.user.id}')">Remove</button>` : ''}
+          </div>
+        `;
+        membersList.appendChild(memberEl);
+      });
+    }
+    
+    async addMember() {
+      const form = document.getElementById('add-member-form');
+      const formData = new FormData(form);
+      const username = formData.get('username');
+      
+      try {
+        // First find user by username
+        const userResponse = await this.authService.apiCall(`/users/search?username=${encodeURIComponent(username)}`);
+        const user = userResponse.user;
+        
+        if (!user) {
+          alert('User not found');
+          return;
+        }
+        
+        const response = await this.authService.apiCall(`/servers/${this.currentServer}/members`, {
+          method: 'POST',
+          body: JSON.stringify({
+            user_id: user.id
+          })
+        });
+        
+        this.hideModal('add-member-modal');
+        form.reset();
+        await this.loadServerMembers();
+        alert('Member added successfully');
+      } catch (error) {
+        console.error('Failed to add member:', error);
+        alert('Failed to add member: ' + error.message);
+      }
+    }
+    
+    async removeMember(userId) {
+      if (!confirm('Are you sure you want to remove this member?')) return;
+      
+      try {
+        await this.authService.apiCall(`/servers/${this.currentServer}/members/${userId}`, {
+          method: 'DELETE'
+        });
+        
+        await this.loadServerMembers();
+        alert('Member removed successfully');
+      } catch (error) {
+        console.error('Failed to remove member:', error);
+        alert('Failed to remove member: ' + error.message);
+      }
+    }
+    
+    async loadServerInvites() {
+      try {
+        const response = await this.authService.apiCall(`/servers/${this.currentServer}/invites`);
+        this.renderInvites(response.invites || []);
+      } catch (error) {
+        console.error('Failed to load server invites:', error);
+      }
+    }
+    
+    renderInvites(invites) {
+      const invitesList = document.getElementById('invites-list');
+      invitesList.innerHTML = '';
+      
+      invites.forEach(invite => {
+        const inviteEl = document.createElement('div');
+        inviteEl.className = 'invite-item';
+        const inviteUrl = `${window.location.origin}/invite/${invite.code}`;
+        const expiresAt = invite.expires_at ? new Date(invite.expires_at).toLocaleString() : 'Never';
+        
+        inviteEl.innerHTML = `
+          <div class="invite-info">
+            <div class="invite-code">
+              <span class="invite-url">${inviteUrl}</span>
+              <button class="btn-copy" onclick="navigator.clipboard.writeText('${inviteUrl}')">Copy</button>
+            </div>
+            <div class="invite-details">
+              <span>Uses: ${invite.uses}/${invite.max_uses || '∞'}</span>
+              <span>Expires: ${expiresAt}</span>
+              <span>Created by: ${invite.created_by.username}</span>
+            </div>
+          </div>
+          <div class="invite-actions">
+            <button class="btn-danger btn-small" onclick="chat.deleteInvite('${invite.id}')">Delete</button>
+          </div>
+        `;
+        invitesList.appendChild(inviteEl);
+      });
+    }
+    
+    async createInvite() {
+      const form = document.getElementById('create-invite-form');
+      const formData = new FormData(form);
+      
+      const inviteData = {
+        max_uses: parseInt(formData.get('max_uses')) || 0
+      };
+      
+      const expiresAt = formData.get('expires_at');
+      if (expiresAt) {
+        inviteData.expires_at = new Date(expiresAt).toISOString();
+      }
+      
+      try {
+        const response = await this.authService.apiCall(`/servers/${this.currentServer}/invites`, {
+          method: 'POST',
+          body: JSON.stringify({
+            invite: inviteData
+          })
+        });
+        
+        this.hideModal('create-invite-modal');
+        form.reset();
+        await this.loadServerInvites();
+        
+        // Show the invite URL to the user
+        const inviteUrl = `${window.location.origin}/invite/${response.invite.code}`;
+        const message = `Invite created successfully!\n\nInvite URL: ${inviteUrl}\n\nClick OK to copy to clipboard.`;
+        
+        if (confirm(message)) {
+          navigator.clipboard.writeText(inviteUrl);
+        }
+      } catch (error) {
+        console.error('Failed to create invite:', error);
+        alert('Failed to create invite: ' + error.message);
+      }
+    }
+    
+    async deleteInvite(inviteId) {
+      if (!confirm('Are you sure you want to delete this invite?')) return;
+      
+      try {
+        await this.authService.apiCall(`/servers/${this.currentServer}/invites/${inviteId}`, {
+          method: 'DELETE'
+        });
+        
+        await this.loadServerInvites();
+        alert('Invite deleted successfully');
+      } catch (error) {
+        console.error('Failed to delete invite:', error);
+        alert('Failed to delete invite: ' + error.message);
+      }
+    }
+    
+    async deleteServer() {
+      const server = this.servers.find(s => s.id === this.currentServer);
+      if (!server) return;
+      
+      const confirmText = `Are you sure you want to delete "${server.name}"?\n\nThis will permanently delete the server and all its channels and messages.\nThis action cannot be undone.\n\nType "${server.name}" to confirm:`;
+      const userInput = prompt(confirmText);
+      
+      if (userInput !== server.name) {
+        alert('Server deletion cancelled.');
+        return;
+      }
+      
+      try {
+        await this.authService.apiCall(`/servers/${this.currentServer}`, {
+          method: 'DELETE'
+        });
+        
+        // Remove server from local array
+        this.servers = this.servers.filter(s => s.id !== this.currentServer);
+        this.renderServers();
+        
+        // Switch to default server
+        this.switchServer('default');
+        
+        // Close settings modal
+        this.hideModal('server-settings-modal');
+        
+        alert('Server deleted successfully');
+      } catch (error) {
+        console.error('Failed to delete server:', error);
+        alert('Failed to delete server: ' + error.message);
+      }
+    }
+
+    logout() {
+      if (this.ws) {
+        this.ws.close();
+      }
+      this.authService.logout();
+      window.location.href = '/login';
+    }
+
+    // Profile management methods
+    showProfileModal() {
+      // Pre-populate the form with current user data
+      document.getElementById('profile-display-name').value = this.currentUser.display_name || '';
+      document.getElementById('profile-emoji').value = this.currentUser.emoji_avatar || '🏕️';
+      document.getElementById('profile-description').value = this.currentUser.description || '';
+      
+      this.showModal('profile-modal');
+    }
+
+    async updateProfile() {
+      const form = document.getElementById('profile-form');
+      const formData = new FormData(form);
+      
+      try {
+        const response = await this.authService.apiCall('/users/me/profile', {
+          method: 'PUT',
+          body: JSON.stringify({
+            profile: {
+              display_name: formData.get('display_name'),
+              emoji_avatar: formData.get('emoji_avatar'),
+              description: formData.get('description')
+            }
+          })
+        });
+        
+        this.currentUser = response.user;
+        this.updateUserDisplay();
+        this.hideModal('profile-modal');
+        alert('Profile updated successfully!');
+      } catch (error) {
+        console.error('Failed to update profile:', error);
+        alert('Failed to update profile: ' + error.message);
+      }
+    }
+
+    async showUserProfile(userId) {
+      try {
+        const response = await this.authService.apiCall(`/users/${userId}`);
+        const user = response.user;
+        
+        // Populate the profile modal
+        document.getElementById('profile-avatar-display').textContent = user.emoji_avatar || '👤';
+        document.getElementById('profile-username-display').textContent = user.username;
+        document.getElementById('profile-display-name-display').textContent = user.display_name || '';
+        document.getElementById('profile-description-display').textContent = user.description || 'No description';
+        
+        // Set up DM button
+        document.getElementById('send-dm-btn').onclick = () => {
+          this.hideModal('user-profile-modal');
+          this.startDirectMessageWithUser(user);
+        };
+        
+        this.showModal('user-profile-modal');
+      } catch (error) {
+        console.error('Failed to load user profile:', error);
+        alert('Failed to load user profile');
+      }
+    }
+
+    // Direct message methods
+    async loadDirectMessages() {
+      try {
+        const response = await this.authService.apiCall('/direct_messages');
+        console.log('DM API response:', response);
+        this.directMessages = response.dm_channels || [];
+        this.renderDirectMessages();
+      } catch (error) {
+        console.error('Failed to load direct messages:', error);
+        this.directMessages = [];
+        this.renderDirectMessages();
+      }
+    }
+
+    renderDirectMessages() {
+      const dmList = document.getElementById('dm-list');
+      dmList.innerHTML = '';
+      
+      this.directMessages.forEach(dm => {
+        const otherUser = dm.user1.id === this.currentUser.id ? dm.user2 : dm.user1;
+        const dmEl = document.createElement('div');
+        dmEl.className = 'dm-item';
+        dmEl.dataset.dmId = dm.id;
+        const unreadCount = dm.unread_count || 0;
+        const unreadIndicator = unreadCount > 0 ? `<span class="unread-badge">${unreadCount}</span>` : '';
+        
+        dmEl.innerHTML = `
+          <div class="dm-avatar">${otherUser.emoji_avatar || '👤'}</div>
+          <div class="dm-info">
+            <span class="dm-name">${otherUser.display_name || otherUser.username}</span>
+            <span class="dm-handle">@${otherUser.username}</span>
+          </div>
+          ${unreadIndicator}
+        `;
+        
+        dmEl.addEventListener('click', () => {
+          this.switchToDirectMessage(dm);
+        });
+        
+        dmList.appendChild(dmEl);
+      });
+    }
+
+    async searchUsers(query) {
+      if (!query || query.length < 2) {
+        document.getElementById('dm-search-results').innerHTML = '';
+        return;
+      }
+      
+      try {
+        const response = await this.authService.apiCall(`/users/search?username=${encodeURIComponent(query)}`);
+        const user = response.user;
+        
+        const resultsEl = document.getElementById('dm-search-results');
+        resultsEl.innerHTML = `
+          <div class="search-result" data-user-id="${user.id}">
+            <span class="search-avatar">${user.emoji_avatar || '👤'}</span>
+            <span class="search-name">${user.display_name || user.username}</span>
+            <span class="search-handle">@${user.username}</span>
+          </div>
+        `;
+        
+        resultsEl.querySelector('.search-result').addEventListener('click', () => {
+          document.getElementById('dm-username').value = user.username;
+          resultsEl.innerHTML = '';
+        });
+      } catch (error) {
+        document.getElementById('dm-search-results').innerHTML = '<div class="search-no-results">User not found</div>';
+      }
+    }
+
+    async startDirectMessage() {
+      const username = document.getElementById('dm-username').value.trim();
+      
+      if (!username) {
+        alert('Please enter a username');
+        return;
+      }
+      
+      try {
+        const userResponse = await this.authService.apiCall(`/users/search?username=${encodeURIComponent(username)}`);
+        const user = userResponse.user;
+        
+        this.startDirectMessageWithUser(user);
+      } catch (error) {
+        console.error('Failed to find user:', error);
+        alert('User not found');
+      }
+    }
+
+    async startDirectMessageWithUser(user) {
+      try {
+        const response = await this.authService.apiCall('/direct_messages', {
+          method: 'POST',
+          body: JSON.stringify({
+            receiver_id: user.id,
+            content: 'Hello! 👋'
+          })
+        });
+        
+        // Reload DMs and switch to the new conversation
+        await this.loadDirectMessages();
+        
+        // Find the DM channel
+        const dmChannel = this.directMessages.find(dm => 
+          (dm.user1.id === this.currentUser.id && dm.user2.id === user.id) ||
+          (dm.user1.id === user.id && dm.user2.id === this.currentUser.id)
+        );
+        
+        if (dmChannel) {
+          this.switchToDirectMessage(dmChannel);
+        }
+        
+        this.hideModal('start-dm-modal');
+      } catch (error) {
+        console.error('Failed to start direct message:', error);
+        alert('Failed to start conversation');
+      }
+    }
+
+    switchToDirectMessage(dmChannel) {
+      this.currentDM = dmChannel;
+      this.currentChannel = null;
+      // Don't clear currentServer - keep server context for proper navigation
+
+      const otherUser = dmChannel.user1.id === this.currentUser.id ? dmChannel.user2 : dmChannel.user1;
+
+      // Update UI
+      document.getElementById('current-channel-name').textContent = otherUser.display_name || otherUser.username;
+      document.getElementById('current-file').textContent = `@${otherUser.username}`;
+      this.messageInput.placeholder = `Message @${otherUser.username}`;
+
+      // Update active states
+      document.querySelectorAll('.channel-item, .server-item, .dm-item').forEach(el => {
+        el.classList.remove('active');
+      });
+      const dmElement = document.querySelector(`[data-dm-id="${dmChannel.id}"]`);
+      if (dmElement) {
+        dmElement.classList.add('active');
+      }
+
+      // Load DM messages
+      this.loadDirectMessageHistory(dmChannel.id);
+    }
+
+    async loadDirectMessageHistory(dmChannelId) {
+      try {
+        const response = await this.authService.apiCall(`/direct_messages/${dmChannelId}`);
+        this.displayDirectMessages(response.messages || []);
+        
+        // Mark all messages in this channel as read
+        await this.markChannelAsRead(dmChannelId);
+      } catch (error) {
+        console.error('Failed to load DM history:', error);
+        this.messagesContainer.innerHTML = '<div class="error-message">Failed to load message history</div>';
+      }
+    }
+
+    async markChannelAsRead(dmChannelId) {
+      try {
+        await this.authService.apiCall(`/direct_messages/${dmChannelId}/mark_channel_read`, {
+          method: 'POST'
+        });
+        
+        // Update the UI to remove unread badge
+        const dmItem = document.querySelector(`[data-dm-id="${dmChannelId}"]`);
+        if (dmItem) {
+          const unreadBadge = dmItem.querySelector('.unread-badge');
+          if (unreadBadge) {
+            unreadBadge.remove();
+          }
+        }
+      } catch (error) {
+        console.error('Failed to mark channel as read:', error);
+      }
+    }
+
+    displayDirectMessages(messages) {
+      this.messagesContainer.innerHTML = '';
+      
+      messages.forEach(message => {
+        const timestamp = message.inserted_at ? new Date(message.inserted_at).toLocaleTimeString() : new Date().toLocaleTimeString();
+        const senderName = message.sender ? message.sender.username : 'Unknown User';
+        this.displayMessage(message.content, senderName, timestamp, message);
+      });
+    }
+
+    // Reply functionality
+    showMessageContextMenu(event, messageEl) {
+      const messageId = messageEl.getAttribute('data-message-id');
+      if (!messageId) return;
+      
+      // Remove existing context menu
+      const existingMenu = document.getElementById('message-context-menu');
+      if (existingMenu) existingMenu.remove();
+      
+      // Create context menu
+      const contextMenu = document.createElement('div');
+      contextMenu.id = 'message-context-menu';
+      contextMenu.className = 'context-menu';
+      contextMenu.innerHTML = `
+        <div class="context-menu-item" data-action="reply">Reply</div>
+      `;
+      
+      // Position menu
+      contextMenu.style.left = event.pageX + 'px';
+      contextMenu.style.top = event.pageY + 'px';
+      
+      // Add event listeners
+      contextMenu.querySelector('[data-action="reply"]').addEventListener('click', () => {
+        this.replyToMessage(messageEl);
+        contextMenu.remove();
+      });
+      
+      document.body.appendChild(contextMenu);
+      
+      // Remove menu after delay
+      setTimeout(() => {
+        if (contextMenu.parentNode) {
+          contextMenu.remove();
+        }
+      }, 3000);
+    }
+
+    replyToMessage(messageEl) {
+      const messageId = messageEl.getAttribute('data-message-id');
+      const username = messageEl.querySelector('.username').textContent;
+      const content = messageEl.querySelector('.message-content').textContent;
+      
+      this.replyingTo = {
+        id: messageId,
+        username: username,
+        content: content
+      };
+      
+      // Show reply context
+      const replyContext = document.getElementById('reply-context');
+      document.getElementById('reply-user').textContent = username;
+      document.getElementById('reply-preview').textContent = content;
+      replyContext.style.display = 'block';
+      
+      // Focus message input
+      this.messageInput.focus();
+    }
+
+    cancelReply() {
+      this.replyingTo = null;
+      document.getElementById('reply-context').style.display = 'none';
+    }
+
+    // Enhanced message sending
+    sendMessage() {
+      const message = this.messageInput.value.trim();
+      if (!message) return;
+      
+      if (this.currentDM) {
+        this.sendDirectMessage(message);
+      } else {
+        this.sendChannelMessage(message);
+      }
+    }
+
+    sendDirectMessage(message) {
+      if (!this.currentDM) return;
+      
+      const otherUser = this.currentDM.user1.id === this.currentUser.id ? this.currentDM.user2 : this.currentDM.user1;
+      const replyToId = this.replyingTo?.id || null;
+      
+      const payload = {
+        receiver_id: otherUser.id,
+        content: message
+      };
+      
+      if (replyToId) {
+        payload.reply_to_id = replyToId;
+      }
+      
+      this.authService.apiCall('/direct_messages', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }).then(async response => {
+        this.displayMessage(message, this.currentUser.username, new Date().toLocaleTimeString(), response.direct_message);
+        this.messageInput.value = '';
+        this.cancelReply();
+        
+        // Refresh DM list to update unread counts and last message time
+        await this.loadDirectMessages();
+      }).catch(error => {
+        console.error('Failed to send direct message:', error);
+        alert('Failed to send message');
+      });
+    }
+
+    sendChannelMessage(message) {
+      // Safeguard: Don't send channel messages if we're in a DM
+      if (this.currentDM) {
+        console.error('Attempted to send channel message while in DM context');
+        return;
+      }
+
+      if (!this.isConnected) return;
+
+      // Must have a valid channel to send to
+      if (!this.currentChannel) {
+        console.error('No channel selected');
+        return;
+      }
+
+      let msgData;
+      if (this.currentServer === 'default') {
+        msgData = {
+          topic: `room:${this.currentChannel}`,
+          event: 'new_message',
+          payload: {
+            body: message
+          },
+          ref: Date.now().toString()
+        };
+      } else {
+        msgData = {
+          topic: `server:${this.currentServer}`,
+          event: 'new_message',
+          payload: {
+            body: message,
+            channel_id: this.currentChannel
+          },
+          ref: Date.now().toString()
+        };
+      }
+
+      this.ws.send(JSON.stringify(msgData));
+      this.messageInput.value = '';
+      this.cancelReply();
+    }
+  }
+  
+  // Initialize chat when page loads
+  document.addEventListener('DOMContentLoaded', () => {
+    window.chat = new CampfireChat();
+  });
+</script>
+
+<style is:global>
+  .main-container {
+    background-color: var(--background0);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .chat-app {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .chat-container {
+    display: flex;
+    height: 100%;
+    flex: 1;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 240px;
+    background: var(--background1);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .app-header {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--background2);
+  }
+
+  .app-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .app-icon {
+    font-size: 1.2rem;
+  }
+
+  .app-name {
+    font-weight: 600;
+    color: var(--primary);
+    font-size: 1.1rem;
+  }
+
+  .user-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    color: var(--foreground2);
+  }
+
+  .user-profile {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--background2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    border: 2px solid var(--primary);
+  }
+
+  .user-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .user-actions {
+    display: flex;
+    gap: 0.3rem;
+  }
+
+  .profile-btn {
+    background: none;
+    border: none;
+    color: var(--foreground2);
+    font-size: 0.9rem;
+    cursor: pointer;
+    padding: 0.2rem 0.4rem;
+    border-radius: 3px;
+    transition: all 0.2s;
+  }
+
+  .profile-btn:hover {
+    background: var(--background2);
+    color: var(--primary);
+  }
+
+  .user-status {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+  }
+
+  .user-status.offline {
+    background: var(--error);
+  }
+
+  .logout-btn {
+    background: none;
+    border: none;
+    color: var(--foreground2);
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 0.2rem 0.4rem;
+    border-radius: 3px;
+    transition: all 0.2s;
+    margin-left: 0.5rem;
+  }
+
+  .logout-btn:hover {
+    background: var(--error);
+    color: var(--background0);
+  }
+
+  /* Servers */
+  .servers-section {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .server-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .server-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+    position: relative;
+    border: 1px solid transparent;
+  }
+
+  .server-item:hover {
+    background: var(--background2);
+    border-color: var(--border);
+  }
+
+  .server-item.active {
+    background: rgba(137, 180, 250, 0.2) !important;
+    color: #89b4fa !important;
+    border-color: #89b4fa !important;
+    box-shadow: 0 2px 8px rgba(137, 180, 250, 0.3) !important;
+    font-weight: 600 !important;
+  }
+  
+  .server-indicator {
+    width: 4px;
+    height: 24px;
+    border-radius: 2px;
+    background: transparent;
+    position: absolute;
+    left: -1px;
+    top: 50%;
+    transform: translateY(-50%);
+    transition: all 0.2s;
+  }
+  
+  .server-item.active .server-indicator {
+    background: #89b4fa !important;
+    width: 6px !important;
+    box-shadow: 0 0 12px #89b4fa !important;
+    height: 28px !important;
+  }
+  
+  .server-item.active .server-icon {
+    transform: scale(1.1);
+    transition: transform 0.2s;
+  }
+  
+  .server-item.active .server-name {
+    font-weight: 600;
+  }
+
+  .server-icon {
+    font-size: 1.2rem;
+  }
+
+  .server-name {
+    flex: 1;
+    font-weight: 500;
+  }
+
+  .add-server-btn {
+    background: none;
+    border: none;
+    color: var(--foreground2);
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 0.2rem 0.4rem;
+    border-radius: 3px;
+    transition: all 0.2s;
+  }
+
+  .add-server-btn:hover {
+    background: var(--background2);
+    color: var(--primary);
+  }
+
+  /* Channels */
+  .channels-section {
+    padding: 1rem;
+    overflow-y: auto;
+  }
+
+  /* Direct Messages */
+  .dms-section {
+    flex: 1;
+    padding: 1rem;
+    overflow-y: auto;
+    border-top: 1px solid var(--border);
+  }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+
+  .section-title {
+    font-size: 0.8rem;
+    color: var(--foreground2);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+
+  .add-channel-btn {
+    background: none;
+    border: none;
+    color: var(--foreground2);
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 0.2rem 0.4rem;
+    border-radius: 3px;
+    transition: all 0.2s;
+  }
+
+  .add-channel-btn:hover {
+    background: var(--background2);
+    color: var(--primary);
+  }
+
+  .channel-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .channel-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+  }
+
+  .channel-item:hover {
+    background: var(--background2);
+  }
+
+  .channel-item.active {
+    background: rgba(137, 180, 250, 0.2) !important;
+    color: #89b4fa !important;
+    border: 1px solid #89b4fa !important;
+    font-weight: 600 !important;
+    box-shadow: 0 2px 8px rgba(137, 180, 250, 0.2) !important;
+  }
+
+  .channel-hash {
+    color: var(--foreground2);
+    font-weight: 600;
+  }
+
+  .channel-item.active .channel-hash {
+    color: #89b4fa !important;
+  }
+
+  .channel-name {
+    flex: 1;
+  }
+
+  .channel-count {
+    font-size: 0.8rem;
+    background: var(--background2);
+    color: var(--foreground2);
+    padding: 0.1rem 0.4rem;
+    border-radius: 10px;
+    min-width: 1.5rem;
+    text-align: center;
+  }
+
+  .channel-item.active .channel-count {
+    background: #89b4fa !important;
+    color: #1e1e2e !important;
+  }
+
+  /* Direct Message Items */
+  .dm-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .dm-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+  }
+
+  .dm-item:hover {
+    background: var(--background2);
+  }
+
+  .dm-item.active {
+    background: rgba(137, 180, 250, 0.2) !important;
+    color: #89b4fa !important;
+    border: 1px solid #89b4fa !important;
+    font-weight: 600 !important;
+    box-shadow: 0 2px 8px rgba(137, 180, 250, 0.2) !important;
+  }
+
+  .dm-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--background2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    border: 1px solid var(--border);
+  }
+
+  .dm-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dm-name {
+    font-weight: 500;
+    color: var(--foreground0);
+  }
+
+  .dm-handle {
+    font-size: 0.8rem;
+    color: var(--foreground2);
+  }
+
+  .dm-item.active .dm-name {
+    color: #89b4fa !important;
+  }
+
+  /* Main Chat Area */
+  .chat-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .chat-header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--background1);
+  }
+
+  .channel-info {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .channel-hash {
+    color: var(--foreground2);
+    font-weight: 600;
+    font-size: 1.2rem;
+  }
+
+  #current-channel-name {
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: var(--primary);
+  }
+
+  .channel-description {
+    color: var(--foreground2);
+    font-size: 0.9rem;
+    margin-left: 0.5rem;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .connection-status {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--error);
+    transition: background 0.3s;
+  }
+
+  .status-dot.online {
+    background: var(--success);
+  }
+
+  .status-dot.connecting {
+    background: var(--warning);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+  }
+
+  .header-btn {
+    background: none;
+    border: none;
+    color: var(--foreground2);
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 0.4rem;
+    border-radius: 4px;
+    transition: all 0.2s;
+  }
+
+  .header-btn:hover {
+    background: var(--background2);
+    color: var(--primary);
+  }
+
+  /* Messages */
+  .messages-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem 1.5rem;
+    background: var(--background0);
+  }
+
+  .welcome-message {
+    margin-bottom: 2rem;
+  }
+
+  .welcome-content {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.5rem;
+    background: var(--background1);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  .welcome-icon {
+    font-size: 2rem;
+    color: var(--primary);
+  }
+
+  .welcome-text h3 {
+    margin: 0 0 0.5rem 0;
+    color: var(--primary);
+    font-size: 1.2rem;
+  }
+
+  .welcome-text p {
+    margin: 0;
+    color: var(--foreground2);
+    font-size: 0.9rem;
+  }
+
+  .message {
+    margin-bottom: 1rem;
+    padding: 0.8rem;
+    border-radius: 6px;
+    background: var(--background1);
+    border: 1px solid var(--border);
+  }
+
+  .message-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+
+  .username {
+    font-weight: 600;
+    color: var(--primary);
+  }
+
+  .timestamp {
+    font-size: 0.8rem;
+    color: var(--foreground2);
+  }
+
+  .message-content {
+    line-height: 1.5;
+    color: var(--foreground0);
+  }
+
+  /* Enhanced Message Styles */
+  .message-user {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .message-avatar {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--background2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    border: 1px solid var(--border);
+  }
+
+  .username-handle {
+    font-size: 0.8rem;
+    color: var(--foreground2);
+    font-weight: normal;
+  }
+
+  .username.clickable {
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+
+  .username.clickable:hover {
+    color: var(--primary);
+    text-decoration: underline;
+  }
+
+  /* Reply Styles */
+  .message-reply {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    padding: 0.4rem;
+    background: var(--background2);
+    border-radius: 4px;
+    border-left: 3px solid var(--primary);
+    font-size: 0.85rem;
+  }
+
+  .reply-indicator {
+    color: var(--primary);
+    font-weight: bold;
+    margin-right: 0.3rem;
+  }
+
+  .reply-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .reply-author {
+    font-weight: 600;
+    color: var(--primary);
+  }
+
+  .reply-text {
+    color: var(--foreground2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 300px;
+  }
+
+  /* Reply Context */
+  .reply-context {
+    padding: 0.8rem 1.5rem;
+    background: var(--background2);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .reply-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .reply-icon {
+    color: var(--primary);
+    font-weight: bold;
+  }
+
+  .reply-text {
+    color: var(--foreground1);
+    font-size: 0.9rem;
+  }
+
+  .cancel-reply {
+    background: none;
+    border: none;
+    color: var(--foreground2);
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 0.2rem;
+    border-radius: 3px;
+    transition: all 0.2s;
+    margin-left: auto;
+  }
+
+  .cancel-reply:hover {
+    background: var(--background3);
+    color: var(--error);
+  }
+
+  .reply-preview {
+    background: var(--background3);
+    padding: 0.4rem;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    color: var(--foreground2);
+    border-left: 3px solid var(--primary);
+  }
+
+  /* Context Menu */
+  .context-menu {
+    position: absolute;
+    background: var(--background1);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    z-index: 1000;
+    min-width: 120px;
+  }
+
+  .context-menu-item {
+    padding: 0.6rem 1rem;
+    cursor: pointer;
+    transition: background 0.2s;
+    color: var(--foreground0);
+    font-size: 0.9rem;
+  }
+
+  .context-menu-item:hover {
+    background: var(--background2);
+  }
+
+  .context-menu-item:first-child {
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+  }
+
+  .context-menu-item:last-child {
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+  }
+
+  /* Message Input */
+  .message-input-container {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border);
+    background: var(--background1);
+  }
+
+  .input-wrapper {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  #message-input {
+    flex: 1;
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--background0);
+    color: var(--foreground0);
+    font-family: inherit;
+    font-size: 0.9rem;
+    transition: border-color 0.2s;
+  }
+
+  #message-input:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+
+  #message-input::placeholder {
+    color: var(--foreground2);
+  }
+
+  .send-btn {
+    padding: 0.8rem 1rem;
+    background: var(--primary);
+    color: var(--background0);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 600;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .send-btn:hover {
+    background: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .send-btn:active {
+    transform: translateY(0);
+  }
+
+  .send-icon {
+    font-size: 1.1rem;
+  }
+
+  /* Status Bar */
+  .statusline {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.3rem 1rem;
+    background: var(--background1);
+    border-top: 1px solid var(--border);
+    font-size: 0.8rem;
+    height: 2rem;
+  }
+
+  .status-left,
+  .status-center,
+  .status-right {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .status-badge {
+    padding: 0.2rem 0.6rem;
+    background: var(--background2);
+    color: var(--foreground1);
+    border-radius: 3px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .status-badge.mode {
+    background: var(--primary);
+    color: var(--background0);
+  }
+
+  .branch-icon {
+    color: var(--primary);
+  }
+
+  .branch-name {
+    color: var(--primary);
+  }
+
+  .cursor-pos {
+    background: var(--accent);
+    color: var(--background0);
+  }
+
+  /* Command Line */
+  .cmdline {
+    width: 100%;
+    padding: 0.5rem 1rem;
+    background: var(--background0);
+    border: none;
+    border-top: 1px solid var(--border);
+    color: var(--foreground0);
+    font-family: inherit;
+    font-size: 0.9rem;
+    outline: none;
+    display: none;
+  }
+
+  .cmdline.active {
+    display: block;
+  }
+
+  .cmdline::placeholder {
+    color: var(--foreground2);
+  }
+
+  /* Modals */
+  .modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+  }
+
+  .modal-content {
+    background: var(--background1);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    width: 90%;
+    max-width: 400px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  
+  .modal-content.large {
+    max-width: 600px;
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .modal-header h3 {
+    margin: 0;
+    color: var(--primary);
+    font-size: 1.2rem;
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--foreground2);
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0.2rem;
+    border-radius: 3px;
+    transition: all 0.2s;
+  }
+
+  .modal-close:hover {
+    background: var(--background2);
+    color: var(--primary);
+  }
+
+  .modal .form-group {
+    margin-bottom: 1rem;
+  }
+
+  .modal .form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--foreground1);
+    font-weight: 500;
+    font-size: 0.9rem;
+  }
+
+  .modal .form-group input,
+  .modal .form-group textarea {
+    width: 100%;
+    padding: 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--background0);
+    color: var(--foreground0);
+    font-family: inherit;
+    font-size: 0.9rem;
+    transition: border-color 0.2s;
+  }
+
+  .modal .form-group input:focus,
+  .modal .form-group textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+
+  .modal .form-group textarea {
+    resize: vertical;
+    min-height: 80px;
+  }
+
+  .modal form {
+    padding: 1rem;
+  }
+
+  .form-actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+    margin-top: 1.5rem;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    padding: 0.8rem 1.5rem;
+    border: none;
+    border-radius: 4px;
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: var(--background0);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent);
+  }
+
+  .btn-secondary {
+    background: var(--background2);
+    color: var(--foreground1);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    background: var(--background3);
+    border-color: var(--primary);
+  }
+  
+  .btn-small {
+    padding: 0.4rem 0.8rem;
+    font-size: 0.8rem;
+  }
+  
+  .btn-danger {
+    background: var(--error);
+    color: var(--background0);
+  }
+  
+  .btn-danger:hover {
+    background: #d32f2f;
+  }
+  
+  .btn-copy {
+    background: var(--background2);
+    border: 1px solid var(--border);
+    color: var(--foreground1);
+    padding: 0.3rem 0.6rem;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    margin-left: 0.5rem;
+  }
+  
+  .btn-copy:hover {
+    background: var(--background3);
+  }
+  
+  /* Settings Modal */
+  .modal-body {
+    padding: 1rem;
+  }
+  
+  .settings-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1rem;
+  }
+  
+  .tab-btn {
+    background: none;
+    border: none;
+    padding: 0.8rem 1rem;
+    color: var(--foreground2);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    font-family: inherit;
+    font-size: 0.9rem;
+  }
+  
+  .tab-btn:hover {
+    color: var(--primary);
+    background: var(--background2);
+  }
+  
+  .tab-btn.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+  
+  .tab-content {
+    min-height: 300px;
+  }
+  
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+  
+  .section-header h4 {
+    margin: 0;
+    color: var(--foreground1);
+    font-size: 1.1rem;
+  }
+  
+  /* Members List */
+  .members-list {
+    max-height: 400px;
+    overflow-y: auto;
+  }
+  
+  .member-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 0.5rem;
+    background: var(--background0);
+  }
+  
+  .member-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  
+  .member-name {
+    font-weight: 600;
+    color: var(--foreground0);
+  }
+  
+  .member-email {
+    font-size: 0.9rem;
+    color: var(--foreground2);
+  }
+  
+  .member-role {
+    font-size: 0.8rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 3px;
+    display: inline-block;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  
+  .member-role.owner {
+    background: var(--primary);
+    color: var(--background0);
+  }
+  
+  .member-role.member {
+    background: var(--background2);
+    color: var(--foreground1);
+  }
+  
+  .member-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+  
+  /* Invites List */
+  .invites-list {
+    max-height: 400px;
+    overflow-y: auto;
+  }
+  
+  .invite-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 0.5rem;
+    background: var(--background0);
+  }
+  
+  .invite-info {
+    flex: 1;
+  }
+  
+  .invite-code {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+  
+  .invite-url {
+    font-family: monospace;
+    background: var(--background2);
+    padding: 0.3rem 0.6rem;
+    border-radius: 3px;
+    font-size: 0.9rem;
+    color: var(--foreground0);
+  }
+  
+  .invite-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.8rem;
+    color: var(--foreground2);
+  }
+  
+  .invite-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+  
+  /* Danger Zone */
+  .danger-zone {
+    margin-top: 2rem;
+    padding: 1.5rem;
+    border: 1px solid var(--error);
+    border-radius: 6px;
+    background: rgba(220, 53, 69, 0.1);
+  }
+  
+  .danger-zone h4 {
+    margin: 0 0 0.5rem 0;
+    color: var(--error);
+    font-size: 1.1rem;
+  }
+  
+  .danger-zone p {
+    margin: 0 0 1rem 0;
+    color: var(--foreground1);
+    font-size: 0.9rem;
+  }
+
+  /* Profile Modal Styles */
+  .emoji-picker {
+    position: relative;
+  }
+
+  .emoji-suggestions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .emoji-option {
+    cursor: pointer;
+    padding: 0.5rem;
+    border-radius: 4px;
+    transition: background 0.2s;
+    font-size: 1.2rem;
+  }
+
+  .emoji-option:hover {
+    background: var(--background2);
+  }
+
+  .profile-display {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .profile-avatar-large {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--background2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    border: 3px solid var(--primary);
+  }
+
+  .profile-info {
+    flex: 1;
+  }
+
+  .profile-info h4 {
+    margin: 0 0 0.5rem 0;
+    color: var(--primary);
+    font-size: 1.3rem;
+  }
+
+  .profile-info p {
+    margin: 0.3rem 0;
+    color: var(--foreground1);
+    font-size: 0.9rem;
+  }
+
+  .profile-actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+  }
+
+  /* Search Results */
+  .search-results {
+    margin-top: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--background0);
+    max-height: 200px;
+    overflow-y: auto;
+  }
+
+  .search-result {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.8rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .search-result:hover {
+    background: var(--background2);
+  }
+
+  .search-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--background2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    border: 1px solid var(--border);
+  }
+
+  .search-name {
+    font-weight: 500;
+    color: var(--foreground0);
+  }
+
+  .search-handle {
+    font-size: 0.8rem;
+    color: var(--foreground2);
+    margin-left: auto;
+  }
+
+  .search-no-results {
+    padding: 1rem;
+    text-align: center;
+    color: var(--foreground2);
+    font-size: 0.9rem;
+  }
+
+  /* Error Message */
+  .error-message {
+    padding: 1rem;
+    text-align: center;
+    color: var(--error);
+    background: rgba(220, 53, 69, 0.1);
+    border-radius: 6px;
+    margin: 1rem;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .sidebar {
+      width: 200px;
+    }
+    
+    .app-header {
+      padding: 0.8rem;
+    }
+    
+    .channels-section {
+      padding: 0.8rem;
+    }
+    
+    .chat-header {
+      padding: 0.8rem 1rem;
+    }
+    
+    .messages-container {
+      padding: 0.8rem 1rem;
+    }
+    
+    .message-input-container {
+      padding: 0.8rem 1rem;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .sidebar {
+      width: 100%;
+      position: fixed;
+      left: -100%;
+      top: 0;
+      height: 100vh;
+      z-index: 1000;
+      transition: left 0.3s;
+    }
+    
+    .sidebar.open {
+      left: 0;
+    }
+    
+    .channel-description {
+      display: none;
+    }
+    
+    .statusline {
+      padding: 0.2rem 0.5rem;
+    }
+    
+    .status-center,
+    .status-right {
+      display: none;
+    }
+  }
+</style>

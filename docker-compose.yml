@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./campfire_backend
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: postgres
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-hpHIrdGXLB+LCIZwU6Ru127KzaDQBNB+giTlK0jZGXpu8jwfg6njh5H1WDJgJviZ}
+      PHX_HOST: 0.0.0.0
+      PHX_SERVER: true
+      MIX_ENV: dev
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./campfire_backend:/app:cached
+      - backend_build:/app/_build
+      - backend_deps:/app/deps
+    command: ["mix", "phx.server"]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - BACKEND_URL=http://backend:4000
+
+volumes:
+  postgres_data:
+  backend_build:
+  backend_deps:

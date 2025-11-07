@@ -1,0 +1,354 @@
+---
+import ChatLayout from '../layouts/ChatLayout.astro';
+---
+
+<ChatLayout title="🏕️ Campfire - Login">
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo">
+          <span class="auth-icon">🏕️</span>
+          <h1>Campfire</h1>
+        </div>
+        <p class="auth-subtitle">Welcome back! Please sign in to your account.</p>
+      </div>
+      
+      <form id="login-form" class="auth-form">
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" required />
+        </div>
+        
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" required />
+        </div>
+        
+        <button type="submit" class="auth-button" id="login-button">
+          <span class="button-text">Sign In</span>
+          <span class="button-loader" style="display: none;">Loading...</span>
+        </button>
+        
+        <div id="error-message" class="error-message" style="display: none;"></div>
+      </form>
+      
+      <div class="auth-footer">
+        <p>Don't have an account? <a href="/register">Sign up</a></p>
+      </div>
+    </div>
+  </div>
+</ChatLayout>
+
+<script>
+  class AuthService {
+    constructor() {
+      this.baseUrl = 'http://localhost:4000/api';
+    }
+
+    async login(email, password) {
+      const response = await fetch(`${this.baseUrl}/auth/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Login failed');
+      }
+
+      return response.json();
+    }
+
+    storeToken(token) {
+      localStorage.setItem('campfire_token', token);
+    }
+
+    getToken() {
+      return localStorage.getItem('campfire_token');
+    }
+
+    storeUser(user) {
+      localStorage.setItem('campfire_user', JSON.stringify(user));
+    }
+
+    getUser() {
+      const user = localStorage.getItem('campfire_user');
+      return user ? JSON.parse(user) : null;
+    }
+
+    logout() {
+      localStorage.removeItem('campfire_token');
+      localStorage.removeItem('campfire_user');
+    }
+  }
+
+  class LoginForm {
+    constructor() {
+      this.authService = new AuthService();
+      this.form = document.getElementById('login-form');
+      this.emailInput = document.getElementById('email');
+      this.passwordInput = document.getElementById('password');
+      this.submitButton = document.getElementById('login-button');
+      this.buttonText = document.querySelector('.button-text');
+      this.buttonLoader = document.querySelector('.button-loader');
+      this.errorMessage = document.getElementById('error-message');
+      
+      this.setupEventListeners();
+      this.checkExistingAuth();
+    }
+
+    setupEventListeners() {
+      this.form.addEventListener('submit', (e) => this.handleSubmit(e));
+      
+      // Vim-like shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        
+        if (e.key === 'i' || e.key === 'I') {
+          e.preventDefault();
+          this.emailInput.focus();
+        }
+      });
+    }
+
+    checkExistingAuth() {
+      const token = this.authService.getToken();
+      const user = this.authService.getUser();
+      
+      if (token && user) {
+        // Redirect to intended page or chat if already logged in
+        const redirectUrl = this.getRedirectUrl();
+        window.location.href = redirectUrl;
+      }
+    }
+    
+    getRedirectUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const redirect = params.get('redirect');
+      return redirect || '/chat';
+    }
+
+    async handleSubmit(e) {
+      e.preventDefault();
+      
+      const email = this.emailInput.value.trim();
+      const password = this.passwordInput.value.trim();
+      
+      if (!email || !password) {
+        this.showError('Please fill in all fields');
+        return;
+      }
+
+      this.setLoading(true);
+      this.hideError();
+
+      try {
+        const result = await this.authService.login(email, password);
+        
+        if (result.success) {
+          this.authService.storeToken(result.token);
+          this.authService.storeUser(result.user);
+          
+          // Redirect to intended page or chat
+          const redirectUrl = this.getRedirectUrl();
+          window.location.href = redirectUrl;
+        } else {
+          this.showError('Login failed');
+        }
+      } catch (error) {
+        this.showError(error.message);
+      } finally {
+        this.setLoading(false);
+      }
+    }
+
+    setLoading(loading) {
+      this.submitButton.disabled = loading;
+      this.buttonText.style.display = loading ? 'none' : 'inline';
+      this.buttonLoader.style.display = loading ? 'inline' : 'none';
+    }
+
+    showError(message) {
+      this.errorMessage.textContent = message;
+      this.errorMessage.style.display = 'block';
+    }
+
+    hideError() {
+      this.errorMessage.style.display = 'none';
+    }
+  }
+
+  // Initialize when page loads
+  document.addEventListener('DOMContentLoaded', () => {
+    new LoginForm();
+  });
+</script>
+
+<style>
+  .auth-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: var(--background0);
+    padding: 1rem;
+  }
+
+  .auth-card {
+    background: var(--background1);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2rem;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  }
+
+  .auth-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .auth-logo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .auth-icon {
+    font-size: 3rem;
+    color: var(--primary);
+  }
+
+  .auth-logo h1 {
+    color: var(--primary);
+    font-size: 1.8rem;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .auth-subtitle {
+    color: var(--foreground2);
+    font-size: 0.9rem;
+    margin: 0;
+    line-height: 1.4;
+  }
+
+  .auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .form-group label {
+    color: var(--foreground1);
+    font-weight: 500;
+    font-size: 0.9rem;
+  }
+
+  .form-group input {
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--background0);
+    color: var(--foreground0);
+    font-family: inherit;
+    font-size: 0.9rem;
+    transition: border-color 0.2s;
+  }
+
+  .form-group input:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+
+  .form-group input::placeholder {
+    color: var(--foreground2);
+  }
+
+  .auth-button {
+    padding: 0.8rem 1.5rem;
+    background: var(--primary);
+    color: var(--background0);
+    border: none;
+    border-radius: 6px;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .auth-button:hover:not(:disabled) {
+    background: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .auth-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .button-loader {
+    color: var(--background0);
+  }
+
+  .error-message {
+    background: var(--error);
+    color: var(--background0);
+    padding: 0.8rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    text-align: center;
+  }
+
+  .auth-footer {
+    text-align: center;
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .auth-footer p {
+    color: var(--foreground2);
+    font-size: 0.9rem;
+    margin: 0;
+  }
+
+  .auth-footer a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .auth-footer a:hover {
+    text-decoration: underline;
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .auth-container {
+      padding: 0.5rem;
+    }
+    
+    .auth-card {
+      padding: 1.5rem;
+    }
+  }
+</style>
